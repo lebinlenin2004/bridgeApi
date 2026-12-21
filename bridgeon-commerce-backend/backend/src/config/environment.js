@@ -24,6 +24,7 @@ const schema = z.object({
   DEFAULT_DAILY_LIMIT: z.coerce.number().int().positive().default(1000),
   DEFAULT_PER_MINUTE_LIMIT: z.coerce.number().int().positive().default(60),
   API_KEY_TTL_DAYS: z.coerce.number().int().positive().default(365),
+  LOG_RETENTION_DAYS: z.coerce.number().int().positive().default(30),
 });
 
 const parsed = schema.safeParse(process.env);

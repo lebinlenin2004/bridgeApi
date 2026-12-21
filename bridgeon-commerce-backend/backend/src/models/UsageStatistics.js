@@ -8,6 +8,7 @@ const usageStatisticsSchema = new mongoose.Schema(
     successfulRequests: { type: Number, default: 0, min: 0 },
     failedRequests: { type: Number, default: 0, min: 0 },
     rateLimitedRequests: { type: Number, default: 0, min: 0 },
+    quotaUsed: { type: Number, default: 0, min: 0 }, // requests counted against the daily limit
   },
   { timestamps: true }
 );

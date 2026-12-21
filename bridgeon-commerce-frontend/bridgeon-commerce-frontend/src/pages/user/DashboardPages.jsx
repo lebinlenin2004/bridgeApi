@@ -9,6 +9,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { dashboardService } from "@/services/dashboard.service";
 import { getErrorMessage } from "@/services/api";
 import { DailyChart } from "@/components/common/DailyChart";
+import { RequestLogTable } from "@/components/common/RequestLogTable";
 
 export function useDashboardData(resource) {
   const { user } = useAuth();
@@ -39,15 +40,19 @@ export function ProfilePage() {
   const query = useDashboardData("profile");
   return <><PageHeader title="Profile settings" description="Update your project and profile details." />{query.isPending || query.isError ? <QueryState query={query} /> : <ProfileForm user={query.data.user} />}</>;
 }
-export function UsagePage({ activity = false }) {
+export function ActivityPage() {
+  const { user } = useAuth();
+  return <><PageHeader title="API activity" description="Each request made with your API key." /><RequestLogTable url="/user/logs" queryKey={["user-dashboard", user?.id, "logs"]} /></>;
+}
+export function UsagePage() {
   const query = useDashboardData("usage");
   const rows = query.data || [];
   const total = rows.reduce((sum, row) => sum + row.totalRequests, 0);
   const failed = rows.reduce((sum, row) => sum + row.failedRequests, 0);
-  return <><PageHeader title={activity ? "API activity" : "Usage statistics"} description="Recorded daily request totals for the last 30 days (UTC)." />
+  return <><PageHeader title="Usage statistics" description="Recorded daily request totals for the last 30 days (UTC)." />
     {query.isPending || query.isError ? <QueryState query={query} /> : <>
-      {!activity && <div className="mb-5 grid gap-4 sm:grid-cols-2"><Card className="p-5"><p className="text-sm text-muted-foreground">Total requests</p><p className="text-3xl font-semibold">{total.toLocaleString()}</p></Card><Card className="p-5"><p className="text-sm text-muted-foreground">Failed requests</p><p className="text-3xl font-semibold">{failed.toLocaleString()}</p></Card></div>}
-      {!activity && <DailyChart rows={rows.map(row => ({ date: row.date, total: row.totalRequests, failed: row.failedRequests }))} />}
+      <div className="mb-5 grid gap-4 sm:grid-cols-2"><Card className="p-5"><p className="text-sm text-muted-foreground">Total requests</p><p className="text-3xl font-semibold">{total.toLocaleString()}</p></Card><Card className="p-5"><p className="text-sm text-muted-foreground">Failed requests</p><p className="text-3xl font-semibold">{failed.toLocaleString()}</p></Card></div>
+      <DailyChart rows={rows.map(row => ({ date: row.date, total: row.totalRequests, failed: row.failedRequests }))} />
       <Card className="overflow-x-auto"><table className="w-full text-left text-sm"><thead className="border-b bg-muted/50"><tr>{["Date", "Total", "Successful", "Failed", "Rate limited"].map(h => <th key={h} className="whitespace-nowrap px-4 py-3">{h}</th>)}</tr></thead><tbody>{rows.length ? rows.map(row => <tr key={row.date} className="border-b last:border-0">{[row.date, row.totalRequests, row.successfulRequests, row.failedRequests, row.rateLimitedRequests].map((v, i) => <td key={i} className="px-4 py-3">{v}</td>)}</tr>) : <tr><td colSpan={5} className="p-5 text-muted-foreground">No usage recorded in this period.</td></tr>}</tbody></table></Card>
     </>}
   </>;

@@ -11,6 +11,8 @@ import { getErrorMessage } from "@/services/api";
 import { useAuth } from "@/contexts/AuthContext";
 import { CatalogueImage } from "@/components/common/CatalogueImage";
 import { DailyChart } from "@/components/common/DailyChart";
+import { RequestLogTable } from "@/components/common/RequestLogTable";
+import { UserDetail } from "./UserDetail";
 
 const useData = (resource) => useQuery({ queryKey: ["admin-commerce", resource], queryFn: () => service.get(resource) });
 const fieldClass = "space-y-1.5 text-sm font-medium";
@@ -120,19 +122,22 @@ export function CategoriesPage() {
 }
 
 export function UsersPage() {
+  const { id } = useParams();
+  return <><PageHeader title={id ? "User details" : "Users"} description="Manage registered developer accounts." />{id ? <UserDetail key={id} id={id} /> : <UserList />}</>;
+}
+
+function UserList() {
   const query = useData("users");
   const [search, setSearch] = useState("");
-  const { id } = useParams();
-  const users = query.data || [];
-  const user = users.find(u => u._id === id);
-  const rows = users.filter(u => `${u.name} ${u.email}`.toLowerCase().includes(search.toLowerCase())).map(u => ({ key: u._id, cells: [u.name, u.email, u.status, <Button asChild size="sm" variant="outline"><Link to={`/admin/users/${u._id}`}>View</Link></Button>] }));
-  return <><PageHeader title={id ? "User details" : "Users"} description="View registered developer profiles." />{query.isPending || query.isError ? <State query={query} /> : id ? <Card className="space-y-2 p-5 text-sm">{user ? <><h2 className="text-lg font-semibold">{user.name}</h2><p>{user.email}</p><p>Status: {user.status}</p><p>Project: {user.projectName || "—"}</p><p>Technology: {user.techStack || "—"}</p></> : <p>User not found.</p>}<Button asChild variant="outline"><Link to="/admin/users">Back to users</Link></Button></Card> : <><div className="mb-4"><Search value={search} onChange={setSearch} placeholder="Search name or email" /></div><Table headings={["Name", "Email", "Status", "Details"]} rows={rows} /></>}</>;
+  const rows = (query.data || []).filter(u => `${u.name} ${u.email}`.toLowerCase().includes(search.toLowerCase())).map(u => ({ key: u._id, cells: [u.name, u.email, u.status, u.apiAccessEnabled === false ? "Disabled" : "Enabled", <Button asChild size="sm" variant="outline"><Link to={`/admin/users/${u._id}`}>Manage</Link></Button>] }));
+  return query.isPending || query.isError ? <State query={query} /> : <><div className="mb-4"><Search value={search} onChange={setSearch} placeholder="Search name or email" /></div><Table headings={["Name", "Email", "Status", "API access", "Actions"]} rows={rows} /></>;
 }
 
 export function AnalyticsPage() {
   const query = useData("analytics");
   const rows = (query.data || []).map(d => ({ key: d._id, cells: [d._id, d.total, d.successful, d.failed, d.limited] }));
-  return <><PageHeader title="API monitoring" description="Recorded daily usage across the platform, for the latest 30 days with data." />{query.isPending || query.isError ? <State query={query} /> : <><DailyChart rows={query.data.map(day => ({ date: day._id, total: day.total, failed: day.failed }))} /><Table headings={["UTC date", "Requests", "Successful", "Failed", "Rate limited"]} rows={rows} /></>}</>;
+  return <><PageHeader title="API monitoring" description="Recorded daily usage across the platform, for the latest 30 days with data." />{query.isPending || query.isError ? <State query={query} /> : <><DailyChart rows={query.data.map(day => ({ date: day._id, total: day.total, failed: day.failed }))} /><Table headings={["UTC date", "Requests", "Successful", "Failed", "Rate limited"]} rows={rows} /></>}
+    <div className="mt-6"><RequestLogTable url="/admin/logs" queryKey={["admin-commerce", "logs"]} showUser /></div></>;
 }
 export function SettingsPage() {
   const { user } = useAuth();

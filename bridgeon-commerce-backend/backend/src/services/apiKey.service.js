@@ -1,6 +1,7 @@
 import crypto from "crypto";
 import { env } from "../config/environment.js";
 import { ApiKey } from "../models/ApiKey.js";
+import { ApiError } from "../utils/ApiError.js";
 
 export const API_KEY_PREFIX = "brg_live_";
 const VISIBLE_CHARS = API_KEY_PREFIX.length + 4;
@@ -22,6 +23,8 @@ export const describeApiKey = (apiKey) => ({
   createdAt: apiKey.createdAt,
   expiresAt: apiKey.expiresAt,
   lastUsedAt: apiKey.lastUsedAt ?? null,
+  revokedAt: apiKey.revokedAt ?? null,
+  revokedReason: apiKey.revokedReason ?? null,
 });
 
 /** Revokes every active key for the user, then issues a new one. The raw key is returned once and never stored. */
@@ -41,4 +44,16 @@ export async function issueApiKey(userId, { createdBy = "system", reason = "Repl
   });
 
   return { rawKey, apiKey };
+}
+
+export const expireStaleKeys = (userId) =>
+  ApiKey.updateMany({ userId, status: "active", expiresAt: { $lte: new Date() } }, { $set: { status: "expired" } });
+
+/** Scoped by owner, so one user can never revoke another's key by guessing its ID. */
+export async function revokeApiKey({ keyId, userId, reason }) {
+  const key = await ApiKey.findOneAndUpdate(
+    { _id: keyId, userId, status: "active" },
+    { $set: { status: "revoked", revokedAt: new Date(), revokedReason: reason } }
+  );
+  if (!key) throw ApiError.notFound("No active API key with that ID");
 }

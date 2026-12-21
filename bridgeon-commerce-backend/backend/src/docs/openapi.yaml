@@ -1,13 +1,14 @@
 openapi: 3.0.3
 info:
   title: Bridgeon Commerce API (internal reference)
-  version: 0.1.0
-  description: Milestones 1-3. Covers admin and user authentication, registration and profile.
+  version: 0.2.0
+  description: Authentication, profile, the API-key commerce API, key management, request logs and image uploads.
 servers:
   - url: /api
 components:
   securitySchemes:
     bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+    apiKey: { type: apiKey, in: header, name: x-api-key }
   schemas:
     Error:
       type: object
@@ -124,3 +125,87 @@ paths:
               required: [currentPassword, newPassword, confirmPassword]
               properties: { currentPassword: { type: string }, newPassword: { type: string }, confirmPassword: { type: string } }
       responses: { "200": { description: "data: { token } (a fresh token; older ones stop working)" }, "400": { description: Current password incorrect } }
+  /products:
+    get:
+      tags: [Commerce]
+      summary: "Active products"
+      security: [{ apiKey: [] }]
+      responses: { "200": { description: "OK" }, "401": { description: "Missing, invalid, revoked or expired key" }, "403": { description: "Suspended or API access disabled" }, "429": { description: "Per-minute or daily limit reached" } }
+  /categories:
+    get:
+      tags: [Commerce]
+      summary: "Categories"
+      security: [{ apiKey: [] }]
+      responses: { "200": { description: "OK" }, "401": { description: "Missing, invalid, revoked or expired key" }, "403": { description: "Suspended or API access disabled" }, "429": { description: "Per-minute or daily limit reached" } }
+  /user/api-keys:
+    get:
+      tags: [API keys]
+      summary: "List own keys (masked) and limits"
+      security: [{ bearerAuth: [] }]
+      responses: { "200": { description: "OK" } }
+    post:
+      tags: [API keys]
+      summary: "Regenerate - revokes the current key and returns the new one once"
+      security: [{ bearerAuth: [] }]
+      responses: { "201": { description: "Created" }, "403": { description: "API access disabled" } }
+  /user/api-keys/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    delete:
+      tags: [API keys]
+      summary: "Revoke own key"
+      security: [{ bearerAuth: [] }]
+      responses: { "200": { description: "Revoked" }, "404": { description: "No active key with that ID" } }
+  /user/logs:
+    get:
+      tags: [Logs]
+      summary: "Own request log"
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: page, in: query, schema: { type: integer, default: 1 } }
+        - { name: limit, in: query, schema: { type: integer, default: 25, maximum: 100 } }
+        - { name: outcome, in: query, schema: { type: string, enum: [success, failed, limited] } }
+      responses: { "200": { description: "OK" } }
+  /admin/users/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    get:
+      tags: [Admin]
+      summary: "User detail with keys and limits"
+      security: [{ bearerAuth: [] }]
+      responses: { "200": { description: "OK" }, "404": { description: "Not found" } }
+  /admin/users/{id}/status:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    patch:
+      tags: [Admin]
+      summary: "Suspend or reactivate, enable or disable API access"
+      security: [{ bearerAuth: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, properties: { status: { type: string, enum: [active, suspended] }, apiAccessEnabled: { type: boolean } } } } } }
+      responses: { "200": { description: "Updated" } }
+  /admin/users/{id}/api-keys/{keyId}/revoke:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+      - { name: keyId, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [Admin]
+      summary: "Revoke a user key"
+      security: [{ bearerAuth: [] }]
+      responses: { "200": { description: "Revoked" } }
+  /admin/logs:
+    get:
+      tags: [Logs]
+      summary: "Platform request log (also accepts userId)"
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: page, in: query, schema: { type: integer, default: 1 } }
+        - { name: limit, in: query, schema: { type: integer, default: 25, maximum: 100 } }
+        - { name: outcome, in: query, schema: { type: string, enum: [success, failed, limited] } }
+      responses: { "200": { description: "OK" } }
+  /admin/images:
+    post:
+      tags: [Admin]
+      summary: "Upload a PNG, JPEG or WebP image (raw body, 5 MB max)"
+      security: [{ bearerAuth: [] }]
+      requestBody: { required: true, content: { image/png: { schema: { type: string, format: binary } }, image/jpeg: { schema: { type: string, format: binary } }, image/webp: { schema: { type: string, format: binary } } } }
+      responses: { "201": { description: "data: imageUrl" }, "400": { description: "Not a supported image" }, "413": { description: "Too large" } }

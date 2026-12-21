@@ -71,7 +71,7 @@ export const dashboard = asyncHandler(async (_req, res) => {
   return sendSuccess(res, { data: { products, activeProducts, categories, users, requests: usage[0]?.total || 0, failed: usage[0]?.failed || 0 } });
 });
 export const listUsers = asyncHandler(async (_req, res) => {
-  const users = await User.find().select("name email projectName techStack status createdAt").sort({ createdAt: -1 }).lean();
+  const users = await User.find().select("name email projectName techStack status apiAccessEnabled createdAt").sort({ createdAt: -1 }).lean();
   return sendSuccess(res, { data: users });
 });
 export const usage = asyncHandler(async (_req, res) => {

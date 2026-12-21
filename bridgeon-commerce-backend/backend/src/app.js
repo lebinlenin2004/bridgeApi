@@ -12,6 +12,7 @@ import { errorHandler, notFound } from "./middlewares/errorHandler.js";
 import authRoutes from "./routes/auth.routes.js";
 import adminRoutes from "./routes/admin.routes.js";
 import userRoutes from "./routes/user.routes.js";
+import publicRoutes from "./routes/public.routes.js";
 
 const app = express();
 app.use("/catalogue-images", express.static(fileURLToPath(new URL("./public/catalogue-images/", import.meta.url))));
@@ -43,6 +44,7 @@ if (!env.isProduction) {
 app.use("/api/auth", authRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/user", userRoutes);
+app.use("/api", publicRoutes);
 
 app.use(notFound);
 app.use(errorHandler);

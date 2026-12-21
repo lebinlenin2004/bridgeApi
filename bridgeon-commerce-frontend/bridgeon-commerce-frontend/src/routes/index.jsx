@@ -13,11 +13,9 @@ import NotFoundPage from "@/pages/NotFoundPage";
 
 import UserOverviewPage from "@/pages/user/OverviewPage";
 import DocumentationPage from "@/pages/user/DocumentationPage";
-import { ProfilePage, UsagePage } from "@/pages/user/DashboardPages";
+import ApiKeysPage from "@/pages/user/ApiKeysPage";
+import { ActivityPage, ProfilePage, UsagePage } from "@/pages/user/DashboardPages";
 import { AdminDashboard, ProductsPage, ProductEditor, CategoriesPage, UsersPage, AnalyticsPage, SettingsPage } from "@/pages/admin/AdminPages";
-import { ComingSoon } from "@/components/common/ComingSoon";
-
-const soon = (title, description, phase) => <ComingSoon title={title} description={description} phase={phase} />;
 
 export default function AppRoutes() {
   return (
@@ -36,8 +34,8 @@ export default function AppRoutes() {
         <Route element={<UserLayout />}>
           <Route path="/dashboard" element={<UserOverviewPage />} />
           <Route path="/dashboard/documentation" element={<DocumentationPage />} />
-          <Route path="/dashboard/api-keys" element={soon("API keys", "Manage your API key.", "the user dashboard phase")} />
-          <Route path="/dashboard/activity" element={<UsagePage activity />} />
+          <Route path="/dashboard/api-keys" element={<ApiKeysPage />} />
+          <Route path="/dashboard/activity" element={<ActivityPage />} />
           <Route path="/dashboard/usage" element={<UsagePage />} />
           <Route path="/dashboard/profile" element={<ProfilePage />} />
         </Route>

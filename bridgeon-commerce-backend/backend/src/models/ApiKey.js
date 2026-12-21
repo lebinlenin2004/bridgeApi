@@ -16,5 +16,7 @@ const apiKeySchema = new mongoose.Schema(
 );
 
 apiKeySchema.index({ userId: 1, status: 1 });
+// At most one active key per user, even if two regenerate requests arrive together.
+apiKeySchema.index({ userId: 1 }, { unique: true, partialFilterExpression: { status: "active" } });
 
 export const ApiKey = mongoose.model("ApiKey", apiKeySchema);

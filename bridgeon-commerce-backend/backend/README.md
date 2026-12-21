@@ -11,12 +11,17 @@ npm run dev                 # http://localhost:5000, Swagger UI at /api-docs (no
 npm test
 ```
 
-## Implemented (Milestones 1-3)
+## Implemented
 | Area | Endpoints |
 |---|---|
 | Auth | `POST /api/auth/register`, `/login`, `/forgot-password`, `/logout`; `GET /api/auth/me` |
 | Admin | `POST /api/admin/login`, `GET /api/admin/profile`, `POST /api/admin/logout` |
 | User | `GET/PUT /api/user/profile`, `PUT /api/user/change-password` |
+| Commerce API (`x-api-key`) | `GET /api/products`, `/api/categories` |
+| API keys | `GET/POST /api/user/api-keys`, `DELETE /api/user/api-keys/:id` |
+| Request logs | `GET /api/user/logs`, `GET /api/admin/logs` |
+| Account control | `GET /api/admin/users/:id`, `PATCH /api/admin/users/:id/status`, `POST /api/admin/users/:id/api-keys/:keyId/revoke` |
+| Images | `POST /api/admin/images` (PNG/JPEG/WebP, 5 MB) |
 
 Registration creates the user, free-tier `ApiConfiguration`, today's `UsageStatistics` row and an API key, and returns the raw key once. On any failure the partial records are removed (transactions need a replica set).
 
@@ -26,7 +31,18 @@ Registration creates the user, free-tier `ApiConfiguration`, today's `UsageStati
 - **Login:** constant-time comparison even for unknown emails; admin login is a separate endpoint.
 - **Responses:** `{ success, message, data, pagination? }` / `{ success: false, message, errors: [{ field, message }] }`.
 
-## Known gaps (by milestone)
+## Operational notes
+- Requests with a recognised key are logged (no keys, query strings or bodies) and kept for `LOG_RETENTION_DAYS`. Unknown keys are not logged.
+- Changing `LOG_RETENTION_DAYS` later requires dropping the `createdAt_1` index on `requestlogs`.
+- Daily limits are enforced in MongoDB; per-minute limits are in memory, so they apply per server instance.
+- Uploads are stored in `src/public/uploads/`. Hosts with temporary disks will lose them; use a persistent volume or object storage there.
+- The one-active-key index will not build if existing data already has two active keys for a user.
+
+## Testing
+`npm test` runs without a database. To also run the end-to-end tests, point them at a disposable database (it is dropped):
+```bash
+E2E_MONGODB_URI=mongodb://127.0.0.1:27017/bridgeon_e2e npm test
+```
+
+## Known gaps
 - Forgot-password returns the generic response but sends no email (no provider configured).
-- Auth rate limiting is in-memory; Redis-backed limiting arrives with Milestone 6.
-- Cloudinary, products, categories, API-key middleware, logging, analytics and per-user docs are Milestones 4-8.
